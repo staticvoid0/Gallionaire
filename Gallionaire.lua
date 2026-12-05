@@ -40,7 +40,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 _addon.name = 'Gallionaire'
 _addon.author = 'Staticvoid'
-_addon.version = '2.6.7'
+_addon.version = '2.7'
 _addon.commands = {'Gallionaire', 'ga'}
 
 require('tables')
@@ -75,7 +75,7 @@ local interaction_delay = 0
 local player_total = 0
 local last_update_time = 0
 local update_interval = 5
-local initial_delay = 60
+local initial_delay = 30
 local refresh_interval = 60
 local manual_time_checker = 0
 local ruspix_updatinator = os.clock()
@@ -89,12 +89,14 @@ local thresholds = {10000, 20000, 30000, 40000, 50000, 60000}
 local last_threshold = 0
 local zone_in_amount = nil
 local last_zone_time = nil
+local last_yellow_warning = 0
+local last_cure = 0
+local last_display_text = nil
 local oh_notifier = {}
 local absorb_counts = {}
 local flags = {}
 local plates = {}
 plates.shiny = {}
-plates.shiny.timer = nil
 plates.shiny.start_time = 153223
 plates.shiny.duration = 20 * 60 * 60
 plates.shiny.cooldown_seconds = 20 * 60 * 60
@@ -112,7 +114,7 @@ flags.polling_zone = false
 flags.in_leafalia = false
 flags.in_silverknife = false
 flags.upgraded_weapon = false
-
+flags.npc_data_ready = false
 -- Display settings
 local defaultoids = {
     pos = {
@@ -158,6 +160,7 @@ local defaultoids = {
 	start_time = 0,
 	},
 },
+    auto_cure = true,
 	toggle_sound = true,
 	Auto = true,
     Range = 10,   
@@ -230,12 +233,16 @@ local sound_paths = {
     fahh = addon_path .. 'data/waves/fahh.wav',
     extrafeed = addon_path .. 'data/waves/extrafeed.wav',
     absorbfail = addon_path .. 'data/waves/absorbfail.wav',
+    doubleding = addon_path .. 'data/waves/doubleding.wav',
 }
    --   NM and bitzer machinery
 ------------------------------------------------------------------------
 local map_location = {
     [0] = {
-        ['(A-1)'] = 'Vamp.Rm/Ele.Rm.',
+        ['(A-1)'] = {
+            B = 'Ele.Rm.',
+            G = 'Vamp.Rm.',
+        },
     },
     [1] = {
         ['(F-6)'] = 'Gadget #A',
@@ -655,11 +662,17 @@ windower.register_event('incoming chunk', function(id, original)
             npc_status[index] = npc_status[index] or {}
             npc_status[index].map = windower.ffxi.get_map_data(x, y, z)
             npc_status[index].position = windower.ffxi.get_position(x, y, z)
+            npc_status[index].x = x
+            npc_status[index].y = y
+            npc_status[index].z = z
         end
         if bit.band(mask, 4) == 4 then
             npc_status[index] = npc_status[index] or {}
             npc_status[index].hidden = bit.band(original:byte(33), 6) ~=0
             npc_status[index].dead = original:byte(32) > 1
+        end
+        if not flags.npc_data_ready then
+            flags.npc_data_ready = true
         end
         update_sortie_display()
         if npc_status[index] and npc_status[index].wait_ping then
@@ -874,7 +887,6 @@ end
 local function start_shinyplate_timer()
 	
 	plates.shiny.start_time = os.time() -- Get the current real-world time
-    plates.shiny.timer = plates.shiny.duration - (os.time() - plates.shiny.start_time)
 	plates.ruspix.start_time = (plates.shiny.start_time) + (plates.shiny.duration) -- Start Ruspix accumulation after 20 hours
 	settings.plates.ruspix.start_time = plates.ruspix.start_time
     settings.plates.shiny.start_time = plates.shiny.start_time -- Save the start time to settings.xml
@@ -898,7 +910,6 @@ local function load_timer_from_settings()
     plates.ruspix.accumulated_time = settings.plates.ruspix.accumulated_time 
 	coroutine.sleep(0.4)
 	update_display()
-	plates.shiny.timer = plates.shiny.duration - (os.time() - plates.shiny.start_time)
 end
 
 local function save_ruspix_data()
@@ -943,47 +954,147 @@ local function one_hour_checker()
 	end
 end
 
-local function vicinity_reader()
-    local party = windower.ffxi.get_party()
-    if not party then return false end
-
-    local count = 0
-    for i = 0, 5 do
-        local member = party['p' .. i]
-        if member and member.mob then
-            local mob = member.mob
-            if mob.valid_target and math.sqrt(mob.distance) < 15 then
-                count = count + 1
-                if count >= 6 then
-                    return true
-                end
-            end
+local function magic_aggro_in_range()
+    for _, mob in pairs(windower.ffxi.get_mob_array()) do
+        if mob.valid_target and mob.hpp > 0 and mob.distance and mob.distance < 2500 and mob.name and (mob.name:find('Biune', 1, true) or mob.name:find('Fetid', 1, true)) then
+            return true
         end
     end
     return false
 end
 
-local function get_gallionaire_logo() 
-    local primary_color
-    local highlight_color
-	if flags.polling_zone and not flags.zoning then
-		if not vicinity_reader() then 
-			primary_color = {red = 0, green = 0, blue = 255} 
-			highlight_color = {red = 0, green = 0, blue = 255}
-		else
-			primary_color = {red = 187, green = 255, blue = 0} 
-			highlight_color = {red = 187, green = 255, blue = 0}
-		end
-	else
-			primary_color = {red = 0, green = 0, blue = 255} 
-			highlight_color = {red = 0, green = 0, blue = 255}
-	end
+local function check_yellow_hp(member_name, hpp)
+
+    if os.time() - last_yellow_warning < 5 then
+        return
+    end
+
+    for _, mob in pairs(windower.ffxi.get_mob_array()) do
+        if mob.valid_target and mob.hpp > 0 and mob.distance and mob.distance < 2500 and mob.name and (mob.name:find('Cachaemic', 1, true) or mob.name:find('Gyvewrapped', 1, true)) then
+            last_yellow_warning = os.time()
+            log('WARNING: '..member_name..' is at '..hpp..'% HP with '..mob.name..' nearby!')
+            windower.play_sound(sound_paths.doubleding)
+            return true
+        end
+    end
+
+    return false
+end
+
+local function get_nearest_npc()
+    local player = windower.ffxi.get_mob_by_target('me')
+    if not player then return end
+
+    local nearest_index
+    local nearest_distance_sq = math.huge
+
+    local px, py, pz = player.x, player.y, player.z
+
+    for index, npc in pairs(npc_status) do
+        if tracked_npc[index]
+            and npc.x and npc.y and npc.z
+            and not npc.hidden
+            and not npc.dead then
+
+            local dx = px - npc.x
+            local dy = py - npc.y
+            local dz = pz - npc.z
+
+            local distance_sq = dx * dx + dy * dy + dz * dz
+
+            if distance_sq < nearest_distance_sq then
+                nearest_index = index
+                nearest_distance_sq = distance_sq
+            end
+        end
+    end
+
+    return nearest_index, math.sqrt(nearest_distance_sq), pz
+end
+
+local function vicinity_reader()
+    local party = windower.ffxi.get_party()
+    if not party then return false end
+
+    local count = 0
+    local cure_target
+    local lowest_hp = 50
+    local yellow_target
+    local lowest_yellow_hp = 100
+    local playboy = settings.auto_cure and windower.ffxi.get_player()
+    local auto_cure = playboy and playboy.main_job == 'PLD'
+
+    for i = 0, 5 do
+        local member = party['p' .. i]
+        if member and member.mob then
+            local mob = member.mob
+            if mob.valid_target and mob.distance then
+                local distance = math.sqrt(mob.distance)
+                if distance < 15 then
+                    count = count + 1
+                end
+                -- Yellow HP detection
+                if member.hpp and member.hpp > 0 and member.hpp < lowest_yellow_hp then
+                    yellow_target = mob.name
+                    lowest_yellow_hp = member.hpp
+                end
+                -- Auto-cure detection
+                if auto_cure and distance < 20 and member.hpp and member.hpp > 0 and member.hpp < lowest_hp then
+                    cure_target = mob.name
+                    lowest_hp = member.hpp
+                end
+            end
+        end
+    end
+
+    -- Check for nearby Cachaemic or Gyvewrapped mobs
+    if yellow_target and lowest_yellow_hp < 75 then
+        check_yellow_hp(yellow_target, lowest_yellow_hp)
+    end
+
+    -- Auto-cure
+    if cure_target and os.time() - last_cure >= 15 then
+        if windower.ffxi.get_spell_recasts()[4] == 0 then
+            if not magic_aggro_in_range() then   -- This should be the only situation where you wouldn't want to auto-cure when all the other checks pass while the auto_cure option is on.
+                last_cure = os.time()
+                log('Party member has low HP; Curing '..cure_target..'.')
+                windower.send_command('input /ma "Cure IV" ' .. cure_target)
+            else
+                log('Magic aggro mobs nearby, auto-cure disabled; '..cure_target..' is below 50% HP.')
+            end
+        end
+    elseif cure_target then
+        log(cure_target..' is below 50% HP.')
+    end
+
+    return count >= 6, lowest_yellow_hp
+end
+
+local function get_gallionaire_logo()
+
+    local color = {red = 0, green = 0, blue = 255}
+
+    if flags.polling_zone and not flags.zoning then
+
+        local nearby, lowest_hp = vicinity_reader()
+        if lowest_hp and lowest_hp < 25 then
+            color = {red = 255, green = 0, blue = 0}
+        elseif lowest_hp and lowest_hp < 50 then
+            color = {red = 255, green = 128, blue = 0}
+        elseif lowest_hp and lowest_hp < 75 then
+            color = {red = 255, green = 255, blue = 0}
+
+        elseif nearby then
+            color = {red = 187, green = 255, blue = 0}
+        end
+    end
+
     local logo_str = string.format(
         '\\cs(%d,%d,%d)Galli\\cr\\cs(%d,%d,%d)onaire™\\cr',
-        highlight_color.red, highlight_color.green, highlight_color.blue,
-        primary_color.red, primary_color.green, primary_color.blue
+        color.red, color.green, color.blue,
+        color.red, color.green, color.blue
     )
-    
+
     return logo_str
 end
 
@@ -1013,112 +1124,89 @@ function count_rakaznar_gems()
 end
 
 local function update_ruspix_display()
-    -- Initialize plates.ruspix.start_time and accumulated time from settings if available
-    if settings.plates.ruspix.start_time and settings.plates.ruspix.start_time > 0 then
-        plates.ruspix.start_time = settings.plates.ruspix.start_time
-    else
-        plates.ruspix.start_time = 0 -- Default value if not set
+    local now = os.time()
+    local ruspix = plates.ruspix
+    local saved = settings.plates.ruspix
+
+    ruspix.start_time = saved.start_time or 0
+    ruspix.accumulated_time = saved.accumulated_time or 0
+
+    -- Calculate accumulated time
+    if ruspix.start_time > 0 and now > ruspix.start_time then
+        ruspix.accumulated_time = ruspix.accumulated_time
+            + (now - ruspix.start_time) / ruspix.accumulation_rate
     end
 
-    if settings.plates.ruspix.accumulated_time then
-        plates.ruspix.accumulated_time = settings.plates.ruspix.accumulated_time
-    else
-        plates.ruspix.accumulated_time = 0 -- Default value if not set
-    end
-	
-	--Ruspix settings updator anti-spam operations
-    local updatinator_current_time = os.clock()
-    local updatinator_elapsed_time = updatinator_current_time - ruspix_updatinator
-	
-    -- Calculate elapsed time since Ruspix accumulation began
-    local elapsed_time = os.time() - plates.ruspix.start_time
+    -- Apply manually entered time
+    local manual_update = (ruspix.manually_entered or 0) > 1
 
-    -- Accumulate time at a rate of 1 second for every 5 seconds
-    -- Check if plates.ruspix.start_time is valid and in the past
-    if os.time() < plates.ruspix.start_time then
-	    plates.ruspix.accumulated_time = plates.ruspix.accumulated_time
-    else
-        local new_accumulated_time = ((elapsed_time) / (plates.ruspix.accumulation_rate))
-        -- Add the increment to the accumulated time
-        plates.ruspix.accumulated_time = (plates.ruspix.accumulated_time) + (new_accumulated_time)
+    if manual_update then
+        ruspix.accumulated_time = ruspix.manually_entered
+        ruspix.manually_entered = 0
     end
 
-			
-    -- Cap accumulated time at 20 hours (72000 seconds)
-    if plates.ruspix.accumulated_time > 72000 then
-        plates.ruspix.accumulated_time = 72000
-    end
+    -- Cap accumulation at 20 hours
+    ruspix.accumulated_time = math.min(ruspix.accumulated_time, 72000)
 
-    -- Apply manual setting if needed
-    if plates.ruspix.manually_entered > 1 then
-        plates.ruspix.accumulated_time = plates.ruspix.manually_entered
-        if manual_time_checker ~= plates.ruspix.manually_entered then
-            settings.plates.ruspix.accumulated_time = plates.ruspix.accumulated_time
+    -- Save accumulated time periodically or after manual entry
+    if manual_update or now - ruspix_updatinator >= 60 then
+        if manual_update or ruspix.accumulated_time ~= saved.accumulated_time then
+            saved.accumulated_time = ruspix.accumulated_time
+            saved.start_time = now
+            ruspix.start_time = now
             settings:save()
-            manual_time_checker = plates.ruspix.manually_entered
-			plates.ruspix.manually_entered = 0
         end
+        ruspix_updatinator = now
     end
 
-    if updatinator_elapsed_time > 60 then
-    	if  plates.ruspix.accumulated_time ~= settings.plates.ruspix.accumulated_time then
-		    settings.plates.ruspix.accumulated_time = plates.ruspix.accumulated_time
-			settings.plates.ruspix.start_time = os.time()
-		    settings:save()
-		end
-		ruspix_updatinator = updatinator_current_time
+    -- Format accumulated time
+    local hours = math.floor(ruspix.accumulated_time / 3600)
+    local minutes = math.floor(ruspix.accumulated_time % 3600 / 60)
+
+    -- Determine recharge availability
+    local shinyplate_remaining = plates.shiny.cooldown_seconds - (now - plates.shiny.start_time)
+
+    local can_recharge = ruspix.accumulated_time >= shinyplate_remaining and not flags.in_sortie_zone
+
+    -- Determine display color
+    local r, g, b = 0, 60, 210
+
+    if ruspix.accumulated_time >= 72000 then
+        r, g, b = 187, 255, 0
+    elseif ruspix.accumulated_time >= 36000 then
+        r, g, b = 160, 255, 255
     end
 
-    -- Calculate hours and minutes of accumulated Ruspix time
-    local hours = math.floor(plates.ruspix.accumulated_time / 3600)
-    local minutes = math.floor((plates.ruspix.accumulated_time % 3600) / 60)
-	local seconds = math.floor((plates.ruspix.accumulated_time % 3600) % 60)
-    -- Determine if Ruspix time is sufficient to recharge the Shinyplate
-    local shinyplate_remaining = plates.shiny.cooldown_seconds - (os.time() - plates.shiny.start_time)
-    local can_recharge = plates.ruspix.accumulated_time >= shinyplate_remaining --[[and shinyplate_remaining > 0]] and not flags.in_sortie_zone
-
-    -- Determine the color based on accumulated time (reversed thresholds from shinyplate)
-    local color = {red = 0, green = 60, blue = 210} -- Default medium blue
-    if plates.ruspix.accumulated_time >= 72000 then
-        color = {red = 187, green = 255, blue = 0} -- Light-blue when fully accumulated (20:00)
-    elseif plates.ruspix.accumulated_time >= 36000 then
-        color = {red = 160, green = 255, blue = 255} -- Medium blue for mid-accumulation
-    end
-
-    -- Return the formatted time string with color
-    local time_str = string.format('\\cs(%d,%d,%d)%02d:%02d\\cr', color.red, color.green, color.blue, hours, minutes)
-
-    -- Return the time string and recharge status
-    return time_str, can_recharge
+    return string.format('\\cs(%d,%d,%d)%02d:%02d\\cr', r, g, b, hours, minutes), can_recharge
 end
 
 local function update_shinyplate_display()
-	    if not plates.shiny.start_time then
-          return ""
-		end
+    if not plates.shiny.start_time then
+        return ""
+    end
 
-		local real_time = os.time()
-	    local elapsed_time = real_time - plates.shiny.start_time
-		
-	    remaining_time = plates.shiny.cooldown_seconds - elapsed_time
-	
-	    if remaining_time < 0 then
-            remaining_time = 0
-        end
+    local real_time = os.time()
+    local elapsed_time = real_time - plates.shiny.start_time
+    
+    remaining_time = plates.shiny.cooldown_seconds - elapsed_time
 
-        local hours = math.floor(remaining_time / 3600)
-        local minutes = math.floor((remaining_time % 3600) / 60)
-		local seconds = math.floor(remaining_time % 60 )
-        local color = {red = 0, green = 60, blue = 210} -- Red by default
-        if remaining_time <= 80 * 60 then
-            color = {red = 187, green = 255, blue = 0} -- Light-blue when less than 1 hour
-        elseif remaining_time <= 10 * 60 * 60 then
-            color = {red = 160, green = 255, blue = 255} -- Medium-blue in the middle
-        end
+    if remaining_time < 0 then
+        remaining_time = 0
+    end
 
-        local time_str = string.format('\\cs(%d,%d,%d)%02d:%02d\\cr', color.red, color.green, color.blue, hours, minutes)
-		
-        return time_str
+    local hours = math.floor(remaining_time / 3600)
+    local minutes = math.floor((remaining_time % 3600) / 60)
+    local seconds = math.floor(remaining_time % 60 )
+    local color = {red = 0, green = 60, blue = 210} -- Red by default
+    if remaining_time <= 80 * 60 then
+        color = {red = 187, green = 255, blue = 0} -- Light-blue when less than 1 hour
+    elseif remaining_time <= 10 * 60 * 60 then
+        color = {red = 160, green = 255, blue = 255} -- Medium-blue in the middle
+    end
+
+    local time_str = string.format('\\cs(%d,%d,%d)%02d:%02d\\cr', color.red, color.green, color.blue, hours, minutes)
+    
+    return time_str
 end
 
 function update_display()
@@ -1175,7 +1263,6 @@ function update_display()
                 -- You are in Leafallia and you didn't have shinyplate, and now you do - update Ruspix plate accumulated time.
                 plates.ruspix.accumulated_time = plates.ruspix.accumulated_time - remaining_time
                 plates.shiny.start_time = plates.shiny.start_time - remaining_time
-                plates.shiny.timer = plates.shiny.start_time
                 plates.ruspix.start_time = os.time()
                 settings.plates.shiny.start_time = plates.shiny.start_time
                 settings.plates.ruspix.accumulated_time = plates.ruspix.accumulated_time
@@ -1190,11 +1277,10 @@ function update_display()
                 else
                     log('Shinyplate reset.')
                     plates.shiny.start_time = plates.shiny.start_time - remaining_time
-                    plates.shiny.timer = plates.shiny.start_time
                     settings.plates.shiny.start_time = plates.shiny.start_time
-                    settings.plates.ruspix.start_time = os.time() 
+                    plates.ruspix.start_time = os.time()
+                    settings.plates.ruspix.start_time = plates.ruspix.start_time
                     settings:save()
-                    plates.ruspix.start_time = settings.plates.ruspix.start_time
                 end
             end
             ------------------------------------------------------------------------
@@ -1266,35 +1352,70 @@ function update_display()
 
     display_message(earned_gallimaufry)
 end
-
 function update_sortie_display()
-	    local lines = {}
+    local lines = {}
+
+    -- Find the nearest NPC
+    local nearest_index, nearest_distance, zizzle = get_nearest_npc()
+
     for i = 1, #sectors do
         table.insert(lines, string.format('Sector #%s', sectors[i].name))
+
         for j = 1, #sectors[i].npcs do
             local index = sectors[i].npcs[j]
             local location = 'Unknown'
+
             if npc_status[index] then
                 if npc_status[index].map then
                     location = map_location[npc_status[index].map][npc_status[index].position] or 'Unknown'
+                    -------Deal with the gd pig and narakal n bitzer @ G. Rashin frashin rashin.
+                    if type(location) == 'table' then
+                        location = location[sectors[i].name] or 'Unknown'
+                    end
+                    -- Deal with the overlap in F
+                    if npc_status[index].map == 12
+                        and npc_status[index].position == '(H-8)'
+                        and npc_status[index].x then
+
+                        location = npc_status[index].x < 822
+                            and '#F boss, SE corner'
+                            or 'OffPath, NW corner'
+                    end
+
                     location = string.format('\\cs(%s)%s\\cr', j == 1 and '255,95,101' or '193,100,255', location)
                 end
+
                 if npc_status[index].hidden then
                     location = 'Not Spawned'
                 end
+
                 if npc_status[index].dead then
                     location = '\\cs(51,240,65)Dead\\cr'
                 end
+
+                -- Display distance when we're within 110 yalms of an NPC OR we're upstairs
+                if index == nearest_index and (nearest_distance < 120 or zizzle < 0) then
+                    location = location .. string.format(
+                        ' \\cs(255,255,102)[%.1fy]\\cr',
+                        nearest_distance
+                    )
+                end
             end
+
             table.insert(lines, string.format('    %s = %s', tracked_npc[index], location))
         end
     end
 
-	---------------------------------------------------------------
-	--if flags.in_sortie_zone == true then
-		sortie_display:text(table.concat(lines, '\n'))
-		sortie_display:show()
-	--end
+    local display_text = table.concat(lines, '\n')
+
+    if display_text ~= last_display_text then
+        sortie_display:text(display_text)
+        last_display_text = display_text
+    end
+
+    if not sortie_display:visible() then
+        sortie_display:show()
+    end
 end
 
 local function is_aminon_active()
@@ -1836,6 +1957,13 @@ windower.register_event('addon command', function(...)
 		aminon_display:hide()
 		update_aminon_display()
         log('Absorb-TP readout reset.')
+    elseif args[1] == 'autocure' then
+        settings.auto_cure = not settings.auto_cure
+        if settings.auto_cure then
+            log('Auto-cure (with 15s cooldown) for PLD main job is now ON.')
+        else
+            log('Auto-cure for PLD main job is now OFF.')
+        end
     elseif args[1] == 'auto' then
         if args[2] == 'on' then
             settings.Auto = true
@@ -1853,15 +1981,17 @@ windower.register_event('addon command', function(...)
         settings:save()
     elseif args[1] == 'help' then
         --windower.add_to_chat(207, 'Gallionaire help:')
-        windower.add_to_chat(207, 'Commands: \n //ga reset \n //ga togglesound / ts \n //ga reload / r \n //ga hide \n //ga show \n //ga tp \n //ga tpreset \n //ga setruspix ')
-        windower.add_to_chat(207, 'reset : sets the instance gallimaufry to 0.')
-        windower.add_to_chat(207, 'togglesound / ts: toggle sound fx off & on (default On).')
-        windower.add_to_chat(207, 'show makes the display visible (default).')
-        windower.add_to_chat(207, 'hide: hides the display box')
-		windower.add_to_chat(207, 'tp : Toggles visibility of the Aminon absorb-tp readout')
-		windower.add_to_chat(207, 'tpreset : resets the Aminon absorb-tp readout')
-		windower.add_to_chat(207, 'setruspix: manually update your ruspix plate timer (when you first enter sortie it will tell you the # of seconds, enter //ga setruspix thisnumber  to update the timer if needed.)')
-        windower.add_to_chat(207, 'reload / r: reloads addon.')
+        windower.add_to_chat(207, 'Commands: \n //ga reset \n //ga togglesound / ts \n //ga reload / r \n //ga hide \n //ga show \n //ga tp \n //ga autocure \n //ga setruspix \n //ga tpreset ')
+        windower.add_to_chat(207, ' \nreset : sets the instance gallimaufry to 0.')
+        windower.add_to_chat(207, ' \ntogglesound / ts: toggle sound fx off & on (default On).')
+        windower.add_to_chat(207, ' \nshow: makes the display visible (default).')
+        windower.add_to_chat(207, ' \nhide: hides the display box')
+		windower.add_to_chat(207, ' \ntp : Toggles visibility of the Aminon absorb-tp readout')
+		windower.add_to_chat(207, ' \ntpreset : resets the Aminon absorb-tp readout')
+		windower.add_to_chat(207, ' \nsetruspix: manually update your ruspix plate timer (when you first enter sortie it will tell you the # of seconds, enter //ga setruspix thisnumber  to update the timer if needed.)')
+        windower.add_to_chat(207, ' \nauto: toggles auto-door-opening (targeting not required).')
+        windower.add_to_chat(207, ' \nautocure: toggles auto-curing for PLD main job when a party member is below 50% HP while inside Sortie; This is primarily to help guard against deaths of people that are taking damage much faster than they should be since some players wish to increase their DT through the roof to increase their dmg output by 2%.')
+        windower.add_to_chat(207, ' \nreload / r: reloads addon.')
         windower.add_to_chat(207, 'Enjoy!')
 	else
 		log('You went full retard... you never go full retard.')
@@ -1946,7 +2076,7 @@ windower.register_event('unload', function()
 end)
 
 windower.register_event('load', function()
-    windower.add_to_chat(207,'Welcome to Gallionaire 2.6.7! \n//ga help for a list of commands.')
+    windower.add_to_chat(207,'Welcome to Gallionaire 2.7! \n//ga help for a list of commands.')
     display:show()
 	update_display()
 	windower.play_sound(sound_paths.loading)
@@ -1959,12 +2089,14 @@ windower.register_event('load', function()
         current_character = player.name
     end
     if tracked_zone[windower.ffxi.get_info().zone] then
-        next_refresh = os.time() + initial_delay
+        next_refresh = os.time() + 20
     end
 end)
 
 windower.register_event('zone change', function(new_id, old_id)
     flags.zoning = true
+    flags.npc_data_ready = false
+    last_display_text = nil
 	oh_notifier = {}
     coroutine.schedule(function()
         flags.zoning = false
@@ -2068,10 +2200,26 @@ windower.register_event('prerender', function()
 	end
 end)
 
-windower.register_event('postrender', function() 
+local last_distance_update = 0
+local distance_update_interval = 0.5  -- redrawing the box twice per second seems to be about as often as we want to do with current implementation without getting a noticeable jitter.
+
+windower.register_event('postrender', function()
+
+    -- Update NPC distances independently of the scan interval
+    if os.clock() - last_distance_update >= distance_update_interval then
+        last_distance_update = os.clock()
+
+        if flags.npc_data_ready and tracked_zone[windower.ffxi.get_info().zone] then
+            update_sortie_display()
+        end
+    end
+
+    -- Periodic NPC scanning
     if not next_refresh or next_refresh > os.time() then return end
+
     windower.add_to_chat(207, 'Gallionaire scanning NPCs ...')
     next_refresh = os.time() + refresh_interval
+
     for index, _ in pairs(tracked_npc) do
         npc_status[index] = npc_status[index] or {}
         npc_status[index].wait_ping = true

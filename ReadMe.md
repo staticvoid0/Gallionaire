@@ -1,6 +1,6 @@
-👑 ⚔️ Gallionaire v2.6.7 ⚔ 👑
+👑 ⚔️ Gallionaire v2.7 ⚔ 👑
 
-[Download Gallionaire](https://github.com/staticvoid0/Gallionaire/releases/download/2.6.7/Gallionaire.zip)
+[Download Gallionaire](https://github.com/staticvoid0/Gallionaire/releases/download/2.6.6/Gallionaire.zip)
 
 💡 Overview
 
@@ -33,7 +33,18 @@ Windower4/addons/Gallionaire/Gallionaire.lua
 Load the addon:
 
 lua load Gallionaire
+|---------------------------------------|
+Readout Gallionaire logo color definitions:
+|---------------------------------------|
+Red: Any living party member below 25% HP
 
+Red: Any living party member below 25–49% HP
+
+Yellow: Any living party member between 50–74% HP
+
+Green: All six members nearby, no low HP
+
+Blue: Party not gathered, zoning, or not polling
 
 🧭 Commands
 
