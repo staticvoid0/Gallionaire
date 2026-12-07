@@ -1,20 +1,26 @@
- <div align="center">
+<div align="center">
 
 <table>
 <tr>
 <td align="center">
 
-# 👑 ⚔️ GALLIONAIRE ⚔️ 👑
+<h1>👑 ⚔️ GALLIONAIRE ⚔️ 👑</h1>
 
-### The Ultimate Sortie Companion
+<h3>The Ultimate Sortie Companion</h3>
 
-![Version](https://img.shields.io/badge/Version-2.7.1-success?style=for-the-badge)
-![Windower](https://img.shields.io/badge/Windower-4-blue?style=for-the-badge)
-![FFXI](https://img.shields.io/badge/Final_Fantasy-XI-purple?style=for-the-badge)
+<img src="https://img.shields.io/badge/Version-2.7.1-success?style=for-the-badge" alt="Version">
+<img src="https://img.shields.io/badge/Windower-4-blue?style=for-the-badge" alt="Windower">
+<img src="https://img.shields.io/badge/Final_Fantasy-XI-purple?style=for-the-badge" alt="FFXI">
 
-[![Download Gallionaire](https://img.shields.io/badge/Download-Gallionaire_v2.7.1-2ea44f?style=for-the-badge&logo=github)](https://github.com/staticvoid0/Gallionaire/releases/download/2.7/Gallionaire.zip)
+<br><br>
 
-*Developed by Staticvoid*
+<a href="https://github.com/staticvoid0/Gallionaire/releases/download/2.7.1/Gallionaire.zip">
+<img src="https://img.shields.io/badge/Download-Gallionaire_v2.7.1-2ea44f?style=for-the-badge&logo=github" alt="Download Gallionaire">
+</a>
+
+<br><br>
+
+<i>Developed by Staticvoid</i>
 
 </td>
 </tr>
@@ -61,15 +67,16 @@ Spend less time monitoring the little things and more time focusing on your run.
 - Automatically suspends auto-curing near detected magic-aggro enemies.
 - Saves your auto-cure preference between sessions.
 
-This feature is intended as an emergency safeguard against unexpected drops in party member HP, not as a replacement for a dedicated healer.
+> This feature is intended as an emergency safeguard against unexpected drops in party member HP, not as a replacement for a dedicated healer.
 
 ### 🧭 Sortie NPC Tracking
 
 - Tracks important Sortie NPCs and displays their known locations.
 - Provides descriptive room and location names rather than relying solely on map coordinates.
-- Displays the distance to the nearest tracked NPC.
-- Upstairs: Distance is always displayed for the nearest tracked NPC.
-- Basement: Distance is displayed only for current sector or an NPC within 120 yalms if sector is unknown on account of inside load / reload.
+- Displays the distance to the nearest eligible tracked NPC.
+- **Upstairs (Sectors A–D):** Always displays the distance to the nearest living tracked NPC upstairs, regardless of distance, without considering basement NPCs.
+- **Basement (Sectors E–H):** Displays the distance to the nearest eligible NPC within the current sector.
+- If the current basement sector is unknown due to loading or reloading the addon inside Sortie, distance is displayed for the nearest eligible NPC within 120 yalms.
 - Distinguishes overlapping map coordinates using additional location data.
 
 ### ⚔️ Aminon TP Monitoring
@@ -110,7 +117,7 @@ HP warning colors reflect the lowest HP of any living party member.
 
 ## ⚙️ Installation
 
-1. [Download the latest version of Gallionaire.](https://github.com/staticvoid0/Gallionaire/releases/download/2.7/Gallionaire.zip)
+1. [Download the latest version of Gallionaire.](https://github.com/staticvoid0/Gallionaire/releases/download/2.7.1/Gallionaire.zip)
 2. Extract the Gallionaire folder into your Windower addons directory.
 3. Ensure that the folder is named `Gallionaire`.
 
@@ -170,11 +177,13 @@ Replace `3600` with the number of seconds provided by the game.
 
 ### 👑 Version 2.7.1
 
-#### New Features
+#### ✨ New Features
 
 - Added a real-time distance indicator for the nearest tracked NPC.
-  - Always displayed upstairs.
-  - Displayed sector specific while downstairs.
+  - Always displayed upstairs, regardless of distance.
+  - Restricted to upstairs NPCs when in Sectors A–D.
+  - Sector-specific distance tracking while downstairs.
+  - Supports distance tracking within 120 yalms when the current basement sector is unknown.
 - Added yellow HP detection and warning notifications for dangerous conditions in Sectors C and G.
 - Added dynamic Gallionaire logo colors based on the lowest HP of any living party member.
 - Added optional emergency auto-curing for Paladin main jobs.
@@ -183,14 +192,14 @@ Replace `3600` with the number of seconds provided by the game.
   - Automatically suspends near detected magic-aggro enemies.
 - Added the `//ga autocure` command with persistent preference saving.
 
-#### Bug Fixes
+#### 🛠️ Bug Fixes
 
 - Fixed an issue where the Sector F Bitzer was incorrectly identified as being in the southeast corner of the boss room when it was actually in the northwest corner of the off-path room.
 - Resolved the shared map coordinate ambiguity between the Vampire Room and Elemental Room.
   - Sector G NPCs are now correctly associated with the Vampire Room.
   - The potential Porxie location is correctly associated with the Elemental Room.
 
-#### Improvements
+#### ⚡ Improvements
 
 - Reworked the Ruspix Plate timer update logic.
 - Updated in-game help text and command descriptions.
@@ -208,14 +217,22 @@ If you encounter an issue or have a feature suggestion, please report it through
 
 <div align="center">
 
-### 👑 Gallionaire 👑
+<h3>👑 Gallionaire 👑</h3>
 
-**Built for Sortie. Built for efficiency.**
+<b>Built for Sortie. Built for efficiency.</b>
 
-Developed and maintained by **Staticvoid**
+<br><br>
 
-[![GitHub](https://img.shields.io/badge/GitHub-Staticvoid-black?style=for-the-badge&logo=github)](https://github.com/staticvoid0)
+Developed and maintained by <b>Staticvoid</b>
 
-*Happy Gallimaufry hunting!*
+<br><br>
+
+<a href="https://github.com/staticvoid0">
+<img src="https://img.shields.io/badge/GitHub-Staticvoid-black?style=for-the-badge&logo=github" alt="GitHub">
+</a>
+
+<br><br>
+
+<i>Happy Gallimaufry hunting!</i>
 
 </div>
