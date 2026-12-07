@@ -12,7 +12,7 @@
 ![Windower](https://img.shields.io/badge/Windower-4-blue?style=for-the-badge)
 ![FFXI](https://img.shields.io/badge/Final_Fantasy-XI-purple?style=for-the-badge)
 
-[![Download Gallionaire](https://img.shields.io/badge/Download-Gallionaire_v2.7-2ea44f?style=for-the-badge&logo=github)](https://github.com/staticvoid0/Gallionaire/releases/download/2.7/Gallionaire.zip)
+[![Download Gallionaire](https://img.shields.io/badge/Download-Gallionaire_v2.7.1-2ea44f?style=for-the-badge&logo=github)](https://github.com/staticvoid0/Gallionaire/releases/download/2.7/Gallionaire.zip)
 
 *Developed by Staticvoid*
 
