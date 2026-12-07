@@ -8,7 +8,7 @@
 
 ### The Ultimate Sortie Companion
 
-![Version](https://img.shields.io/badge/Version-2.7-success?style=for-the-badge)
+![Version](https://img.shields.io/badge/Version-2.7.1-success?style=for-the-badge)
 ![Windower](https://img.shields.io/badge/Windower-4-blue?style=for-the-badge)
 ![FFXI](https://img.shields.io/badge/Final_Fantasy-XI-purple?style=for-the-badge)
 
@@ -69,7 +69,7 @@ This feature is intended as an emergency safeguard against unexpected drops in p
 - Provides descriptive room and location names rather than relying solely on map coordinates.
 - Displays the distance to the nearest tracked NPC.
 - Upstairs: Distance is always displayed for the nearest tracked NPC.
-- Basement: Distance is displayed when the nearest tracked NPC is within 120 yalms.
+- Basement: Distance is displayed only for current sector or an NPC within 120 yalms if sector is unknown on account of inside load / reload.
 - Distinguishes overlapping map coordinates using additional location data.
 
 ### ⚔️ Aminon TP Monitoring
@@ -168,13 +168,13 @@ Replace `3600` with the number of seconds provided by the game.
 
 ## 📋 Changelog
 
-### 👑 Version 2.7
+### 👑 Version 2.7.1
 
 #### New Features
 
 - Added a real-time distance indicator for the nearest tracked NPC.
   - Always displayed upstairs.
-  - Displayed within 120 yalms in the basement.
+  - Displayed sector specific while downstairs.
 - Added yellow HP detection and warning notifications for dangerous conditions in Sectors C and G.
 - Added dynamic Gallionaire logo colors based on the lowest HP of any living party member.
 - Added optional emergency auto-curing for Paladin main jobs.

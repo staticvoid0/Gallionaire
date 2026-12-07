@@ -40,7 +40,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 _addon.name = 'Gallionaire'
 _addon.author = 'Staticvoid'
-_addon.version = '2.7'
+_addon.version = '2.7.1'
 _addon.commands = {'Gallionaire', 'ga'}
 
 require('tables')
@@ -92,6 +92,7 @@ local last_zone_time = nil
 local last_yellow_warning = 0
 local last_cure = 0
 local last_display_text = nil
+local floor_detectionator = nil
 local oh_notifier = {}
 local absorb_counts = {}
 local flags = {}
@@ -246,241 +247,241 @@ local map_location = {
     },
     [1] = {
         ['(F-6)'] = 'Gadget #A',
-        ['(F-7)'] = 'Big rm #A boss',
-        ['(G-7)'] = 'Big rm #A boss',
-        ['(H-7)'] = 'NW of Dev. #A',
-        ['(I-7)'] = 'NW of Dev. #A',
-        ['(J-7)'] = 'NW of Dev. #A',
-        ['(K-7)'] = 'NW of Dev. #A',
-        ['(F-8)'] = 'Big rm #A boss',
-        ['(G-8)'] = 'Big rm #A boss',
-        ['(H-8)'] = 'NW of Dev. #A',
-        ['(I-8)'] = 'NW of Dev. #A',
-        ['(J-8)'] = 'NW of Dev. #A',
-        ['(F-9)'] = 'Big rm #A boss',
-        ['(G-9)'] = 'Big rm #A boss',
-        ['(I-9)'] = 'NW of Dev. #A',
-        ['(J-9)'] = 'NW of Dev. #A',
+        ['(F-7)'] = '#A boss',
+        ['(G-7)'] = '#A boss',
+        ['(H-7)'] = 'NW Dev. #A',
+        ['(I-7)'] = 'NW Dev. #A',
+        ['(J-7)'] = 'NW Dev. #A',
+        ['(K-7)'] = 'NW Dev. #A',
+        ['(F-8)'] = '#A boss',
+        ['(G-8)'] = '#A boss',
+        ['(H-8)'] = 'NW Dev. #A',
+        ['(I-8)'] = 'NW Dev. #A',
+        ['(J-8)'] = 'NW Dev. #A',
+        ['(F-9)'] = '#A boss',
+        ['(G-9)'] = '#A boss',
+        ['(I-9)'] = 'NW Dev. #A',
+        ['(J-9)'] = 'NW Dev. #A',
     },
     [2] = {
-        ['(F-6)'] = 'Big rm NE-N Dev. #A',
-        ['(G-6)'] = 'Big rm NE-N Dev. #A',
-        ['(H-6)'] = 'Big rm NE-N Dev. #A',
-        ['(I-6)'] = 'Big rm NE-N Dev. #A',
-        ['(F-7)'] = 'Big rm NE-N Dev. #A',
-        ['(G-7)'] = 'Big rm NE-N Dev. #A',
+        ['(F-6)'] = 'N Dev. #A',
+        ['(G-6)'] = 'N Dev. #A',
+        ['(H-6)'] = 'N Dev. #A',
+        ['(I-6)'] = 'N Dev. #A',
+        ['(F-7)'] = 'N Dev. #A',
+        ['(G-7)'] = 'N Dev. #A',
         ['(H-7)'] = 'NE Dev. #A',
         ['(I-7)'] = 'NE Dev. #A',
         ['(J-7)'] = 'NE Dev. #A',
-        ['(G-8)'] = 'Small rm NE Dev. #A',
+        ['(G-8)'] = 'NE Dev. #A',
         ['(H-8)'] = 'NE Dev. #A',
         ['(I-8)'] = 'NE Dev. #A',
         ['(J-8)'] = 'NE Dev. #A',
         ['(F-9)'] = 'Dev. #A',
-        ['(G-9)'] = 'Small rm NE Dev. #A',
-        ['(H-9)'] = 'Small rm NE Dev. #A',
+        ['(G-9)'] = 'NE Dev. #A',
+        ['(H-9)'] = 'NE Dev. #A',
         ['(F-10)'] = 'Dev. #A',
         ['(G-10)'] = 'Dev. #A',
         ['(H-10)'] = 'Dev. #A',
     },
     [3] = {
-        ['(I-5)'] = 'Big rm #B boss',
-        ['(J-5)'] = 'Big rm #B boss',
-        ['(G-6)'] = 'Big rm #B boss',
-        ['(H-6)'] = 'Big rm #B boss',
-        ['(I-6)'] = 'Big rm #B boss',
-        ['(G-7)'] = 'Big rm #B boss',
-        ['(H-7)'] = 'Big rm #B boss',
-        ['(I-7)'] = 'Big rm #B boss',
-        ['(H-8)'] = 'S #B boss, NE Dev. #B',
-        ['(I-8)'] = 'S #B boss, NE Dev. #B',
-        ['(E-9)'] = 'Med. rm NE Dev. #B',
-        ['(G-9)'] = 'Med. rm NE Dev. #B',
-        ['(H-9)'] = 'S #B boss, NE Dev. #B',
-        ['(I-9)'] = 'S #B boss, NE Dev. #B',
-        ['(E-10)'] = 'Med. rm NE Dev. #B',
-        ['(F-10)'] = 'Med. rm NE Dev. #B',
-        ['(G-10)'] = 'Med. rm NE Dev. #B',
-        ['(H-10)'] = 'Med. rm NE Dev. #B',
-        ['(I-10)'] = 'S #B boss, NE Dev. #B',
+        ['(I-5)'] = '#B boss',
+        ['(J-5)'] = '#B boss',
+        ['(G-6)'] = '#B boss',
+        ['(H-6)'] = '#B boss',
+        ['(I-6)'] = '#B boss',
+        ['(G-7)'] = '#B boss',
+        ['(H-7)'] = '#B boss',
+        ['(I-7)'] = '#B boss',
+        ['(H-8)'] = 'Far NE Dev. #B',
+        ['(I-8)'] = 'Far NE Dev. #B',
+        ['(E-9)'] = 'NE Dev. #B',
+        ['(G-9)'] = 'NE Dev. #B',
+        ['(H-9)'] = 'Far NE Dev. #B',
+        ['(I-9)'] = 'Far NE Dev. #B',
+        ['(E-10)'] = 'NE Dev. #B',
+        ['(F-10)'] = 'NE Dev. #B',
+        ['(G-10)'] = 'NE Dev. #B',
+        ['(H-10)'] = 'NE Dev. #B',
+        ['(I-10)'] = 'Far NE Dev. #B',
     },
     [4] = {
-        ['(G-5)'] = 'N starting Dev.',
-        ['(H-5)'] = 'N starting Dev.',
-        ['(I-5)'] = 'N starting Dev.',
-        ['(G-6)'] = 'N starting Dev.',
-        ['(H-6)'] = 'N starting Dev.',
-        ['(I-6)'] = 'N starting Dev.',
-        ['(F-7)'] = 'Starting Dev.',
-        ['(G-7)'] = 'Starting Dev.',
-        ['(H-7)'] = 'Starting Dev.',
-        ['(I-7)'] = 'Starting Dev.',
-        ['(F-8)'] = 'Starting Dev.',
-        ['(G-8)'] = 'Starting Dev.',
-        ['(H-8)'] = 'Starting Dev.',
-        ['(I-8)'] = 'Starting Dev.',
-        ['(G-9)'] = 'S starting Dev.',
-        ['(H-9)'] = 'S starting Dev.',
-        ['(G-10)'] = 'S starting Dev.',
-        ['(H-10)'] = 'S starting Dev.',
+        ['(G-5)'] = 'N Start Dev.',
+        ['(H-5)'] = 'N Start Dev.',
+        ['(I-5)'] = 'N Start Dev.',
+        ['(G-6)'] = 'N Start Dev.',
+        ['(H-6)'] = 'N Start Dev.',
+        ['(I-6)'] = 'N Start Dev.',
+        ['(F-7)'] = 'Start Dev.',
+        ['(G-7)'] = 'Start Dev.',
+        ['(H-7)'] = 'Start Dev.',
+        ['(I-7)'] = 'Start Dev.',
+        ['(F-8)'] = 'Start Dev.',
+        ['(G-8)'] = 'Start Dev.',
+        ['(H-8)'] = 'Start Dev.',
+        ['(I-8)'] = 'Start Dev.',
+        ['(G-9)'] = 'S Start Dev.',
+        ['(H-9)'] = 'S Start Dev.',
+        ['(G-10)'] = 'S Start Dev.',
+        ['(H-10)'] = 'S Start Dev.',
     },
     [5] = {
-        ['(I-5)'] = 'Med. rm NW Dev. #A',
-        ['(G-6)'] = 'Med. rm NW Dev. #A',
-        ['(H-6)'] = 'Med. rm NW Dev. #A',
-        ['(I-6)'] = 'Med. rm NW Dev. #A',
-        ['(H-7)'] = 'Med. rm NW Dev. #A',
-        ['(I-7)'] = 'Med. rm NW Dev. #A',
-        ['(F-8)'] = 'Small rm NW Dev. #D',
-        ['(G-8)'] = 'Small rm NW Dev. #D',
-        ['(H-8)'] = 'Small rm NW Dev. #D',
-        ['(F-9)'] = 'Small rm NW Dev. #D',
-        ['(G-9)'] = 'Small rm NW Dev. #D',
+        ['(I-5)'] = 'NW Dev. #A',
+        ['(G-6)'] = 'NW Dev. #A',
+        ['(H-6)'] = 'NW Dev. #A',
+        ['(I-6)'] = 'NW Dev. #A',
+        ['(H-7)'] = 'NW Dev. #A',
+        ['(I-7)'] = 'NW Dev. #A',
+        ['(F-8)'] = 'NW Dev. #D',
+        ['(G-8)'] = 'NW Dev. #D',
+        ['(H-8)'] = 'NW Dev. #D',
+        ['(F-9)'] = 'NW Dev. #D',
+        ['(G-9)'] = 'NW Dev. #D',
         ['(H-9)'] = 'Dev. #D',
         ['(G-10)'] = 'Dev. #D',
         ['(H-10)'] = 'Dev. #D',
     },
     [6] = {
-        ['(G-6)'] = 'N #C boss, SE Dev. #B',
-        ['(H-6)'] = 'N #C boss, SE Dev. #B',
-        ['(I-6)'] = 'N #C boss, SE Dev. #B',
-        ['(G-7)'] = 'N #C boss, SE Dev. #B',
-        ['(H-7)'] = 'N #C boss, SE Dev. #B',
-        ['(I-7)'] = 'N #C boss, SE Dev. #B',
-        ['(J-7)'] = 'Big rm #C boss',
-        ['(F-8)'] = 'W #C boss, SE Dev. #C',
-        ['(G-8)'] = 'W #C boss, SE Dev. #C',
-        ['(H-8)'] = 'Big rm #C boss',
-        ['(I-8)'] = 'Big rm #C boss',
-        ['(J-8)'] = 'Big rm #C boss',
-        ['(E-9)'] = 'W #C boss, SE Dev. #C',
-        ['(F-9)'] = 'W #C boss, SE Dev. #C',
-        ['(G-9)'] = 'W #C boss, SE Dev. #C',
-        ['(H-9)'] = 'W #C boss, SE Dev. #C',
-        ['(I-9)'] = 'Big rm #C boss',
-        ['(J-9)'] = 'Big rm #C boss',
-        ['(E-10)'] = 'W #C boss, SE Dev. #C',
-        ['(F-10)'] = 'W #C boss, SE Dev. #C',
-        ['(G-10)'] = 'W #C boss, SE Dev. #C',
-        ['(H-10)'] = 'W #C boss, SE Dev. #C',
-        ['(I-10)'] = 'Big rm #C boss',
-        ['(J-10)'] = 'Big rm #C boss',
+        ['(G-6)'] = 'SE Dev. #B',
+        ['(H-6)'] = 'SE Dev. #B',
+        ['(I-6)'] = 'SE Dev. #B',
+        ['(G-7)'] = 'SE Dev. #B',
+        ['(H-7)'] = 'SE Dev. #B',
+        ['(I-7)'] = 'SE Dev. #B',
+        ['(J-7)'] = '#C boss',
+        ['(F-8)'] = 'Far SE Dev. #C',
+        ['(G-8)'] = 'Far SE Dev. #C',
+        ['(H-8)'] = '#C boss',
+        ['(I-8)'] = '#C boss',
+        ['(J-8)'] = '#C boss',
+        ['(E-9)'] = 'Far SE Dev. #C',
+        ['(F-9)'] = 'Far SE Dev. #C',
+        ['(G-9)'] = 'Far SE Dev. #C',
+        ['(H-9)'] = 'Far SE Dev. #C',
+        ['(I-9)'] = '#C boss',
+        ['(J-9)'] = '#C boss',
+        ['(E-10)'] = 'Far SE Dev. #C',
+        ['(F-10)'] = 'Far SE Dev. #C',
+        ['(G-10)'] = 'Far SE Dev. #C',
+        ['(H-10)'] = 'Far SE Dev. #C',
+        ['(I-10)'] = '#C boss',
+        ['(J-10)'] = '#C boss',
     },
     [7] = {
-        ['(G-6)'] = 'Big rm #D boss',
-        ['(H-6)'] = 'Big rm #D boss',
-        ['(G-7)'] = 'Big rm #D boss',
-        ['(H-7)'] = 'Big rm #D boss',
-        ['(I-7)'] = 'Big rm #D boss',
-        ['(G-8)'] = 'Big rm #D boss',
-        ['(H-8)'] = 'Big rm #D boss',
-        ['(I-8)'] = 'Big rm #D boss',
-        ['(G-9)'] = 'Big rm #D boss',
-        ['(H-9)'] = 'Big rm #D boss',
-        ['(I-9)'] = 'Big rm #D boss',
+        ['(G-6)'] = '#D boss',
+        ['(H-6)'] = '#D boss',
+        ['(G-7)'] = '#D boss',
+        ['(H-7)'] = '#D boss',
+        ['(I-7)'] = '#D boss',
+        ['(G-8)'] = '#D boss',
+        ['(H-8)'] = '#D boss',
+        ['(I-8)'] = '#D boss',
+        ['(G-9)'] = '#D boss',
+        ['(H-9)'] = '#D boss',
+        ['(I-9)'] = '#D boss',
     },
     [8] = {
-        ['(F-5)'] = 'Med. rm SW Dev. #D',
-        ['(G-5)'] = 'Med. rm SW Dev. #D',
-        ['(F-6)'] = 'Med. rm SW Dev. #D',
-        ['(G-6)'] = 'Med. rm SW Dev. #D',
-        ['(H-6)'] = 'Med. rm SW Dev. #D',
-        ['(F-7)'] = 'Med. rm SW Dev. #D',
-        ['(H-7)'] = 'Small rm SW Dev. #C',
-        ['(I-7)'] = 'Small rm SW Dev. #C',
+        ['(F-5)'] = 'SW Dev. #D',
+        ['(G-5)'] = 'SW Dev. #D',
+        ['(F-6)'] = 'SW Dev. #D',
+        ['(G-6)'] = 'SW Dev. #D',
+        ['(H-6)'] = 'SW Dev. #D',
+        ['(F-7)'] = 'SW Dev. #D',
+        ['(H-7)'] = 'SW Dev. #C',
+        ['(I-7)'] = 'SW Dev. #C',
         ['(G-8)'] = 'SW Dev. #C',
         ['(H-8)'] = 'SW Dev. #C',
-        ['(I-8)'] = 'Small rm SW Dev. #C',
+        ['(I-8)'] = 'SW Dev. #C',
         ['(G-9)'] = 'SW Dev. #C',
         ['(H-9)'] = 'SW Dev. #C',
-        ['(I-9)'] = 'Big rm SW-S Dev. #C',
-        ['(J-9)'] = 'Big rm SW-S Dev. #C',
+        ['(I-9)'] = 'S Dev. #C',
+        ['(J-9)'] = 'S Dev. #C',
         ['(G-10)'] = 'SW Dev. #C',
         ['(H-10)'] = 'SW Dev. #C',
-        ['(I-10)'] = 'Big rm SW-S Dev. #C',
-        ['(J-10)'] = 'Big rm SW-S Dev. #C',
+        ['(I-10)'] = 'S Dev. #C',
+        ['(J-10)'] = 'S Dev. #C',
     },
     [9] = {
         ['(G-6)'] = 'Dev. #B',
         ['(H-6)'] = 'Dev. #B',
         ['(F-7)'] = 'Dev. #C',
-        ['(G-7)'] = 'Sm. rm SE Dev. #B',
-        ['(H-7)'] = 'Sm. rm SE Dev. #B',
-        ['(I-7)'] = 'Sm. rm SE Dev. #B',
-        ['(J-7)'] = 'Sm. rm SE Dev. #B',
+        ['(G-7)'] = 'SE Dev. #B',
+        ['(H-7)'] = 'SE Dev. #B',
+        ['(I-7)'] = 'SE Dev. #B',
+        ['(J-7)'] = 'SE Dev. #B',
         ['(F-8)'] = 'Dev. #C',
-        ['(G-8)'] = 'Med. rm SE Dev. #C',
-        ['(H-8)'] = 'Med. rm SE Dev. #C',
-        ['(I-8)'] = 'Sm. rm SE Dev. #B',
-        ['(F-9)'] = 'Med. rm SE Dev. #C',
-        ['(G-9)'] = 'Med. rm SE Dev. #C',
-        ['(H-9)'] = 'Med. rm SE Dev. #C',
-        ['(F-10)'] = 'Med. rm SE Dev. #C',
-        ['(G-10)'] = 'Med. rm SE Dev. #C',
-        ['(H-10)'] = 'Med. rm SE Dev. #C',
+        ['(G-8)'] = 'SE Dev. #C',
+        ['(H-8)'] = 'SE Dev. #C',
+        ['(I-8)'] = 'SE Dev. #B',
+        ['(F-9)'] = 'SE Dev. #C',
+        ['(G-9)'] = 'SE Dev. #C',
+        ['(H-9)'] = 'SE Dev. #C',
+        ['(F-10)'] = 'SE Dev. #C',
+        ['(G-10)'] = 'SE Dev. #C',
+        ['(H-10)'] = 'SE Dev. #C',
     },
     [10] = {
         ['(F-6)'] = 'Gadget #E',
         ['(G-6)'] = 'Gadget #E',
-        ['(F-7)'] = '#E boss, NW corner',
-        ['(G-7)'] = '#E boss, NE corner',
+        ['(F-7)'] = '#E boss, NW',
+        ['(G-7)'] = '#E boss, NE',
         ['(H-7)'] = 'Split-rm, 1st 1/2',
         ['(I-7)'] = 'Split-rm, 1st 1/2',
-        ['(J-7)'] = 'Starting rm',
-        ['(F-8)'] = '#E boss, SW corner',
-        ['(G-8)'] = '#E boss, SE corner',
+        ['(J-7)'] = 'Start rm',
+        ['(F-8)'] = '#E boss, SW',
+        ['(G-8)'] = '#E boss, SE',
         ['(H-8)'] = 'Split-rm',
         ['(I-8)'] = 'Split-rm',
-        ['(J-8)'] = 'Starting rm',
-        ['(K-8)'] = 'Starting rm',
+        ['(J-8)'] = 'Start rm',
+        ['(K-8)'] = 'Start rm',
         ['(F-9)'] = 'Big flan rm',
         ['(G-9)'] = 'Big flan rm',
-        ['(J-9)'] = 'Starting rm',
+        ['(J-9)'] = 'Start rm',
         ['(E-10)'] = 'Big flan rm',
         ['(F-10)'] = 'Big flan rm',
         ['(G-10)'] = 'Big flan rm',
     },
     [11] = {
-        ['(F-7)'] = 'Far, NW corner',
-        ['(G-7)'] = 'Far, N hallway',
-        ['(H-7)'] = 'Far, NE corner',
-        ['(F-8)'] = 'Far, SW corner',
-        ['(G-8)'] = 'Far, S hallway',
-        ['(H-8)'] = 'Far, SE corner',
+        ['(F-7)'] = 'Far, NW',
+        ['(G-7)'] = 'Far, N',
+        ['(H-7)'] = 'Far, NE',
+        ['(F-8)'] = 'Far, SW',
+        ['(G-8)'] = 'Far, S',
+        ['(H-8)'] = 'Far, SE',
         ['(I-8)'] = 'Big pixie rm',
         ['(J-8)'] = 'Big pixie rm',
     },
     [12] = {
-        ['(F-7)'] = '#F boss, NW corner',
-        ['(G-7)'] = '#F boss, N hallway',
-        ['(H-7)'] = '#F boss, NE corner',
+        ['(F-7)'] = '#F boss, NW',
+        ['(G-7)'] = '#F boss, N',
+        ['(H-7)'] = '#F boss, NE',
         ['(I-7)'] = 'Gadget #F',
-        ['(F-8)'] = '#F boss, SW corner',
-        ['(G-8)'] = '#F boss, S hallway',
-        ['(H-8)'] = '#F boss, SE corner',
-        ['(I-8)'] = 'OffPath, N hallway',
-        ['(J-8)'] = 'OffPath, NE corner',
-        ['(F-9)'] = 'Split-rm second half',
+        ['(F-8)'] = '#F boss, SW',
+        ['(G-8)'] = '#F boss, S',
+        ['(H-8)'] = '#F boss, SE',
+        ['(I-8)'] = 'OffPath, N',
+        ['(J-8)'] = 'OffPath, NE',
+        ['(F-9)'] = 'Split-rm 2nd 1/2',
         ['(G-9)'] = 'Split-rm',
-        ['(H-9)'] = 'OffPath, SW corner',
-        ['(I-9)'] = 'OffPath, S hallway',
-        ['(J-9)'] = 'OffPath, SE corner',
+        ['(H-9)'] = 'OffPath, SW',
+        ['(I-9)'] = 'OffPath, S',
+        ['(J-9)'] = 'OffPath, SE',
     },
     [13] = {
         ['(I-6)'] = 'Start rm',
         ['(H-7)'] = 'Start rm',
         ['(I-7)'] = 'Start rm',
         ['(J-7)'] = 'Start rm',
-        ['(F-8)'] = 'OffPath, NW corner',
-        ['(G-8)'] = 'OffPath, NE corner',
+        ['(F-8)'] = 'OffPath, NW',
+        ['(G-8)'] = 'OffPath, NE',
         ['(H-8)'] = 'Split-rm, 1st 1/2',
         ['(I-8)'] = 'Split-rm',
-        ['(F-9)'] = 'OffPath, W hallway',
-        ['(G-9)'] = 'OffPath, E hallway',
+        ['(F-9)'] = 'OffPath, W',
+        ['(G-9)'] = 'OffPath, E',
         ['(H-9)'] = 'Split-rm, 1st 1/2',
         ['(I-9)'] = 'Split-rm',
-        ['(F-10)'] = 'OffPath, SW corner',
-        ['(G-10)'] = 'OffPath, SE corner',
+        ['(F-10)'] = 'OffPath, SW',
+        ['(G-10)'] = 'OffPath, SE',
     },
     [14] = {
         ['(I-6)'] = 'Start rm',
@@ -495,33 +496,33 @@ local map_location = {
         ['(H-9)'] = 'Split-rm',
         ['(I-9)'] = 'Split-rm',
         ['(J-9)'] = 'Split-rm',
-        ['(G-10)'] = 'Starting rm',
+        ['(G-10)'] = 'Start rm',
         ['(H-10)'] = 'Split-rm, 1st 1/2',
         ['(I-10)'] = 'Split-rm, 1st 1/2',
     },
     [15] = {
-        ['(F-7)'] = '#H boss, NW corner',
-        ['(G-7)'] = '#H boss, NE corner',
-        ['(F-8)'] = '#H boss, W hallway',
-        ['(G-8)'] = '#H boss, SE corner',
+        ['(F-7)'] = '#H boss, NW',
+        ['(G-7)'] = '#H boss, NE',
+        ['(F-8)'] = '#H boss, W',
+        ['(G-8)'] = '#H boss, SE',
         ['(H-8)'] = 'Big fomor rm',
         ['(I-8)'] = 'Big fomor rm',
-        ['(J-8)'] = 'Far, NW corner',
-        ['(K-8)'] = 'Far, NE corner',
-        ['(F-9)'] = '#H boss, SW corner',
-        ['(G-9)'] = '#H boss, SE corner',
+        ['(J-8)'] = 'Far, NW',
+        ['(K-8)'] = 'Far, NE',
+        ['(F-9)'] = '#H boss, SW',
+        ['(G-9)'] = '#H boss, SE',
         ['(H-9)'] = 'Big fomor rm',
         ['(I-9)'] = 'Big fomor rm',
-        ['(J-9)'] = 'Far, SW corner',
-        ['(K-9)'] = 'Far, SE corner',
+        ['(J-9)'] = 'Far, SW',
+        ['(K-9)'] = 'Far, SE',
     },
     [16] = {
-        ['(G-7)'] = '#G boss, NW corner',
-        ['(H-7)'] = '#G boss, N hallway',
-        ['(I-7)'] = '#G boss, NE corner',
-        ['(G-8)'] = '#G boss, SW corner',
-        ['(H-8)'] = '#G boss, S hallway',
-        ['(I-8)'] = '#G boss, SE corner',
+        ['(G-7)'] = '#G boss, NW',
+        ['(H-7)'] = '#G boss, N',
+        ['(I-7)'] = '#G boss, NE',
+        ['(G-8)'] = '#G boss, SW',
+        ['(H-8)'] = '#G boss, S',
+        ['(I-8)'] = '#G boss, SE',
     },
 }
 
@@ -556,6 +557,23 @@ local sectors = {
     {name='G',npcs={0x0228,0x0347}},
     {name='H',npcs={0x026e,0x0348}},
 }
+local sector_lookup = {
+    [1010] = 'E',
+    [1011] = 'F',
+    [1012] = 'G',
+    [1013] = 'H',
+    [1014] = 'Upstairs',
+    [1015] = 'Upstairs',
+    [1016] = 'Upstairs',
+    [1017] = 'Upstairs',
+}
+
+local npc_sector = {}
+for _, sector in ipairs(sectors) do
+    for _, index in ipairs(sector.npcs) do
+        npc_sector[index] = sector.name
+    end
+end
 
 function initialization()
     start_up = true
@@ -990,11 +1008,21 @@ local function get_nearest_npc()
 
     local px, py, pz = player.x, player.y, player.z
 
+    local current_sector = floor_detectionator
+
+    if not current_sector and pz < 0 then
+        current_sector = 'Upstairs'
+    end
+
     for index, npc in pairs(npc_status) do
         if tracked_npc[index]
             and npc.x and npc.y and npc.z
             and not npc.hidden
-            and not npc.dead then
+            and not npc.dead
+            and (not current_sector
+                or current_sector == npc_sector[index]
+                or (current_sector == 'Upstairs'
+                    and npc_sector[index] and npc_sector[index] < 'E')) then
 
             local dx = px - npc.x
             local dy = py - npc.y
@@ -1377,9 +1405,9 @@ function update_sortie_display()
                         and npc_status[index].position == '(H-8)'
                         and npc_status[index].x then
 
-                        location = npc_status[index].x < 822
-                            and '#F boss, SE corner'
-                            or 'OffPath, NW corner'
+                        location = npc_status[index].x < 805
+                            and '#F boss, SE'
+                            or 'OffPath, NW'
                     end
 
                     location = string.format('\\cs(%s)%s\\cr', j == 1 and '255,95,101' or '193,100,255', location)
@@ -1392,9 +1420,11 @@ function update_sortie_display()
                 if npc_status[index].dead then
                     location = '\\cs(51,240,65)Dead\\cr'
                 end
+                -- Display conditions with current implementation are any distance while upstairs and sector specific while downstairs if sector is known, or any NPC within 120 yalms if sector is not known and user is in basement.
+                if index == nearest_index
+                    and (floor_detectionator
+                        or (nearest_distance < 120 or zizzle < 0)) then
 
-                -- Display distance when we're within 110 yalms of an NPC OR we're upstairs
-                if index == nearest_index and (nearest_distance < 120 or zizzle < 0) then
                     location = location .. string.format(
                         ' \\cs(255,255,102)[%.1fy]\\cr',
                         nearest_distance
@@ -1402,7 +1432,10 @@ function update_sortie_display()
                 end
             end
 
-            table.insert(lines, string.format('    %s = %s', tracked_npc[index], location))
+            local line = string.format('    %s = %s', tracked_npc[index], location)
+            local visible_line = line:gsub('\\cs%([^)]*%)', ''):gsub('\\cr', '')
+
+            table.insert(lines, line .. string.rep(' ', math.max(0, 41 - #visible_line)))
         end
     end
 
@@ -2064,7 +2097,20 @@ local function check_zone()
         config.save(settings)
     end
 end
+windower.register_event('outgoing chunk', function(id, data, modified, injected, blocked)
 
+    if not flags.in_sortie_zone or id ~= 0x05C or blocked then
+        return
+    end
+
+    local packet = packets.parse('outgoing', modified or data)
+    local sector = packet and sector_lookup[packet['Menu ID']]
+
+    if sector then
+        floor_detectionator = sector
+        update_sortie_display()
+    end
+end)
 windower.register_event('unload', function() 
 	if flags.in_sortie_zone and earned_gallimaufry > 0 then
 		settings.carryOverGalli = zone_in_amount
@@ -2076,7 +2122,7 @@ windower.register_event('unload', function()
 end)
 
 windower.register_event('load', function()
-    windower.add_to_chat(207,'Welcome to Gallionaire 2.7! \n//ga help for a list of commands.')
+    windower.add_to_chat(207,'Welcome to Gallionaire 2.7.1! \n//ga help for a list of commands.')
     display:show()
 	update_display()
 	windower.play_sound(sound_paths.loading)
@@ -2096,6 +2142,7 @@ end)
 windower.register_event('zone change', function(new_id, old_id)
     flags.zoning = true
     flags.npc_data_ready = false
+    floor_detectionator = nil
     last_display_text = nil
 	oh_notifier = {}
     coroutine.schedule(function()
@@ -2201,7 +2248,7 @@ windower.register_event('prerender', function()
 end)
 
 local last_distance_update = 0
-local distance_update_interval = 0.5  -- redrawing the box twice per second seems to be about as often as we want to do with current implementation without getting a noticeable jitter.
+local distance_update_interval = 0.3  -- redrawing the box twice per second seems to be about as often as we want to do with current implementation without getting a noticeable jitter.
 
 windower.register_event('postrender', function()
 
